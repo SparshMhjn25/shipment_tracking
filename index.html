@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Shipment tracking</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:720px;margin:32px auto;padding:0 16px;background:#fff;color:#17232b}
+input,select,button{font:inherit;padding:8px;margin:4px 0}
+.r{border-left:8px solid;padding:8px 12px;margin:12px 0;background:#f3f6f7}
+.VERIFIED{border-color:#17804f}.STALE{border-color:#b77900}.UNVERIFIED{border-color:#6b5bb5}.UNAVAILABLE{border-color:#b3362d}
+</style>
+<h1>Shipment tracking</h1><p>All provider data here is simulated.</p>
+<form id="f"><select id="p"><option value="ocean">Ocean container</option><option value="air">Air waybill</option><option value="courier">Courier</option></select>
+<input id="ref" value="CSQU3054383" aria-label="Reference" required> <button>Track</button><br>
+<label><input type="checkbox" id="o"> Simulate provider outage</label></form>
+<p>Try: CSQU3054383, 176-12345675, 098-76543213 (old), TEST-001</p><div id="out" aria-live="polite"></div>
+<script>
+f.onsubmit = async e => {
+  e.preventDefault();
+  const box = document.createElement('div');
+  try {
+    const q = new URLSearchParams({ provider: p.value, ref: ref.value, outage: o.checked ? 1 : 0 });
+    const r = await (await fetch('/api/track?' + q)).json();
+    box.className = 'r ' + r.state;
+    box.textContent = `${r.state}: ${r.reference} ${r.data ? r.data.status + ' at ' + r.data.location + ', event ' + new Date(r.data.eventTime).toLocaleString() : ''}. ${r.reason}.${r.lastSuccessAt ? ' Last successful check ' + new Date(r.lastSuccessAt).toLocaleString() + '.' : ''} Checked ${new Date(r.checkedAt).toLocaleString()}.`;
+  } catch { box.className = 'r UNAVAILABLE'; box.textContent = 'Could not reach the server. Check that it is running.'; }
+  out.prepend(box);
+};
+</script>
